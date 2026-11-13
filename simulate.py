@@ -7,7 +7,6 @@
 
 """A simulation of different EVSE charging regimes."""
 
-import csv
 import datetime
 import random
 from zoneinfo import ZoneInfo
@@ -17,6 +16,7 @@ from matplotlib import dates as mdates
 from matplotlib.widgets import Slider
 from scheduling import fcfs, longest_first, round_robin, shortest_first, uncontrolled
 from vehicle import DAILY_ENERGY_MEAN, EVSE_POWER, Vehicle
+import load
 
 MAX_POWER = 30
 NUM_VEHICLES = 40
@@ -24,9 +24,12 @@ NUM_VEHICLES = 40
 UTC=ZoneInfo("UTC")
 START_TIME_DT = datetime.datetime(2026, 1, 1, 17, 0, 0, tzinfo=UTC)
 
-with open('load_profile.csv', mode='r') as trace:
-    reader = csv.DictReader(trace)
-    trace_data = [float(row['normalised_to_peak']) for row in reader]
+def maxpower(scale: int, time_t: int) -> float:
+    """Maximum power available in this interval."""
+    interval = time_t % 288
+    demand_t = load.load_t(interval) * scale
+    max_demand = load.maxload * scale
+    return max_demand - demand_t  # FIXME: no headroom
 
 # ruff: ignore[ARG001]
 def maxpower(time_t: int) -> float:
