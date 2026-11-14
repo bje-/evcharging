@@ -38,5 +38,4 @@ class Vehicle:
 
     def __str__(self) -> str:
         """Customised string representation of the objedct."""
-        return f"vehicle {self.id} arrival {self.arrival_time} kWh "
-    "{self.energy:.2f} rt {self.runtime}"
+        return f"vehicle {self.id} arrival {self.arrival_time} kWh {self.energy:.2f} rt {self.runtime}"
