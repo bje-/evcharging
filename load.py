@@ -6,6 +6,7 @@
 # (at your option) any later version.
 
 import csv
+from itertools import cycle, islice
 
 with open('load_profile.csv', mode='r') as trace:
     reader = csv.DictReader(trace)
@@ -26,3 +27,7 @@ def load_t(time_t):
     assert isinstance(time_t, int)
     assert time_t >= 0
     return trace_data[time_t % trace_length]
+
+def load_series(length=trace_length):
+    """Return load series of a given length. May repeat."""
+    return list(islice(cycle(trace_data), length))
