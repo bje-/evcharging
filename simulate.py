@@ -14,9 +14,11 @@ from zoneinfo import ZoneInfo
 import matplotlib.pyplot as plt
 from matplotlib import dates as mdates
 from matplotlib.widgets import Slider
-from scheduling import fcfs, longest_first, round_robin, shortest_first, uncontrolled
-from vehicle import DAILY_ENERGY_MEAN, EVSE_POWER, Vehicle
+
 import load
+from scheduling import (fcfs, longest_first, round_robin, shortest_first,
+                        uncontrolled)
+from vehicle import DAILY_ENERGY_MEAN, EVSE_POWER, Vehicle
 
 DEBUG = False
 NUM_VEHICLES = 30
@@ -30,7 +32,8 @@ def maxpower(scale: int, add_headroom: int, time_t: int) -> float:
     """Maximum power available in this interval."""
     demand_t = load.load_t(time_t) * scale
     headroom = load.maxload(scale) + add_headroom - demand_t
-    assert headroom >= 0
+    if headroom < 0:
+        raise ValueError(headroom)
     return headroom
 
 
@@ -78,15 +81,11 @@ def run(alg: str, nvehicles: int = NUM_VEHICLES, mean: float =
     power_series += [0] * pad_entries
     headroom = [conn_limit - h for h in load.load_series(timesteps, demand_scale)]
     x_tics = [START_TIME_DT + datetime.timedelta(minutes=5 * i) for i in range(timesteps)]
+    label = alg if alg == "uncontrolled" else f"{alg} {demand_scale:.1f}kW"
 
-    line, = axes.plot(x_tics, [d for d in load.load_series(timesteps, demand_scale)], label='demand')
-    line, = axes.plot(x_tics, headroom, label='headroom', linestyle=':', color='silver')
-    line, = axes.plot(x_tics, power_series, label='charging')
-    axes.legend()
-
-    # label = alg if alg == "uncontrolled" else f"{alg} {demand_scale:.1f}kW"
-    # line, = axes.plot(x_tics, power_series, label=label)
-
+    line, = axes.plot(x_tics, load.load_series(timesteps, demand_scale), label="demand")
+    line, = axes.plot(x_tics, headroom, label="headroom", linestyle=":", color="silver")
+    line, = axes.plot(x_tics, power_series, label)
     axes.legend()
     return line
 
@@ -94,7 +93,7 @@ fig, axes = plt.subplots()
 plt.subplots_adjust(bottom=0.30)
 plt.ylabel("kW")
 conn_limit = load.maxload(MAX_DEMAND_SCALE) + ADD_HEADROOM
-axes.axhline(y=conn_limit, linestyle='--', label='conn. limit')
+axes.axhline(y=conn_limit, linestyle="--", label="conn. limit")
 
 ax_evse_power = plt.axes([0.35, 0.18, 0.5, 0.05])
 ax_max_demand = plt.axes([0.35, 0.14, 0.5, 0.05])
@@ -140,7 +139,7 @@ def update(val: int) -> None:
     mean = slider_mean_kwh.val
     for line in axes.lines:
         line.remove()
-    axes.axhline(y=maxdemand, linestyle='--')
+    axes.axhline(y=maxdemand, linestyle="--")
 
     for alg in ["fcfs"]: #  ["uncontrolled", "fcfs", "shortest_first", "longest_first", "rr"]:
         run(alg, nvehicles, mean, evsepower, maxdemand, add_headroom)

@@ -37,10 +37,10 @@ def fcfs(vehicles: list[Vehicle], maxpower: float, time_t: int) -> float:
             power += vehicle.evse_power
             vehicle.energy -= vehicle.evse_power / INTV_PER_HOUR
             vehicle.energy = max(0, vehicle.energy)
-            assert power <= maxpower
+            if power > maxpower:
+                raise RuntimeError
 
     if len(eligible) > 0:
-        print(f"t = {time_t}, eligible = {len(eligible)}, maxpower={maxpower}, power={power}")
         for v in vehicles:
             if v.energy > 0:
                 print("V:", v)
