@@ -14,20 +14,22 @@ with open('load_profile.csv', mode='r') as trace:
     # avoid computing this more than once
     trace_length = len(trace_data)
 
-def minload():
+def minload(scale=1):
     """Return the minimum load in the trace."""
-    return min(trace_data)
+    return min(trace_data) * scale
 
-def maxload():
+def maxload(scale=1):
     """Return the maximum load in the trace."""
-    return max(trace_data)
+    return max(trace_data) * scale
 
-def load_t(time_t):
+def load_t(time_t, scale=1):
     """Return load for a given time_t interval."""
     assert isinstance(time_t, int)
     assert time_t >= 0
-    return trace_data[time_t % trace_length]
+    idx = time_t // 5
+    return trace_data[idx % trace_length] * scale
 
-def load_series(length=trace_length):
+def load_series(length, scale=1):
     """Return load series of a given length. May repeat."""
-    return list(islice(cycle(trace_data), length))
+    newlist = list(islice(cycle(trace_data), length))
+    return [x * scale for x in newlist]
