@@ -28,7 +28,7 @@ def uncontrolled(vehicles: list[Vehicle], maxpower: float, time_t: int) -> float
 def fcfs(vehicles: list[Vehicle], maxpower: float, time_t: int) -> float:
     """First come, first served."""
     power = 0
-    eligible = [v for v in vehicles if v.arrived_p(time_t)]
+    eligible = [v for v in vehicles if v.arrived_p(time_t) and v.energy > 0]
     sorted_arrival = sorted(eligible, key=lambda v: v.arrival_time)
     for vehicle in sorted_arrival:
         if vehicle.arrived_p(time_t) and vehicle.energy > 0:
@@ -37,6 +37,13 @@ def fcfs(vehicles: list[Vehicle], maxpower: float, time_t: int) -> float:
             power += vehicle.evse_power
             vehicle.energy -= vehicle.evse_power / INTV_PER_HOUR
             vehicle.energy = max(0, vehicle.energy)
+            assert power <= maxpower
+
+    if len(eligible) > 0:
+        print(f"t = {time_t}, eligible = {len(eligible)}, maxpower={maxpower}, power={power}")
+        for v in vehicles:
+            if v.energy > 0:
+                print("V:", v)
     return power
 
 def round_robin(vehicles: list[Vehicle], maxpower: float, time_t: int) -> float:
