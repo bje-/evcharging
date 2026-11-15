@@ -11,19 +11,19 @@ import datetime
 import random
 from zoneinfo import ZoneInfo
 
+import load
 import matplotlib.pyplot as plt
 from matplotlib import dates as mdates
+from matplotlib import axes as mplaxes
 from matplotlib.widgets import Slider
-
-import load
-from scheduling import (fcfs, longest_first, round_robin, shortest_first,
-                        uncontrolled)
+from scheduling import fcfs, longest_first, round_robin, shortest_first, uncontrolled
 from vehicle import DAILY_ENERGY_MEAN, EVSE_POWER, Vehicle
 
 DEBUG = False
 NUM_VEHICLES = 30
 MAX_DEMAND_SCALE = 60
 ADD_HEADROOM = 10
+TIMESTEPS = load.trace_length * 2
 
 UTC=ZoneInfo("UTC")
 START_TIME_DT = datetime.datetime(2026, 1, 1, 17, 0, 0, tzinfo=UTC)
@@ -65,9 +65,6 @@ def run(alg: str, nvehicles: int = NUM_VEHICLES, mean: float =
         for v in vehicles:
             print(v)
 
-    timesteps = load.trace_length * 2
-    conn_limit = load.maxload() * demand_scale + add_headroom
-
     power_series = []
     t = 0
     while sum([v.energy for v in vehicles]) > 0:
@@ -77,23 +74,28 @@ def run(alg: str, nvehicles: int = NUM_VEHICLES, mean: float =
         t += 5
 
     # make the power series timesteps long
-    pad_entries = timesteps - len(power_series)
+    pad_entries = TIMESTEPS - len(power_series)
     power_series += [0] * pad_entries
-    headroom = [conn_limit - h for h in load.load_series(timesteps, demand_scale)]
-    x_tics = [START_TIME_DT + datetime.timedelta(minutes=5 * i) for i in range(timesteps)]
-    label = alg if alg == "uncontrolled" else f"{alg} {demand_scale:.1f}kW"
-
-    line, = axes.plot(x_tics, load.load_series(timesteps, demand_scale), label="demand")
-    line, = axes.plot(x_tics, headroom, label="headroom", linestyle=":", color="silver")
-    line, = axes.plot(x_tics, power_series, label)
+    x_tics = [START_TIME_DT + datetime.timedelta(minutes=5 * i) for i in range(TIMESTEPS)]
+    line, = axes.plot(x_tics, power_series, label=alg)
     axes.legend()
     return line
+
+
+def draw(axes: mplaxes._axes.Axes, maxdemand: int, add_headroom: int) -> None:
+    """Draw the demand, headroom and connection limit curves."""
+    axes.clear()
+    x_tics = [START_TIME_DT + datetime.timedelta(minutes=5 * i) for i in range(TIMESTEPS)]
+    conn_limit = load.maxload() * maxdemand + add_headroom
+    headroom = [conn_limit - h for h in load.load_series(TIMESTEPS, maxdemand)]
+    line, = axes.plot(x_tics, load.load_series(TIMESTEPS, maxdemand), label="demand")
+    line, = axes.plot(x_tics, headroom, label="headroom", linestyle=":", color="silver")
+    axes.axhline(y=conn_limit, linestyle="--", label="conn. limit")
 
 fig, axes = plt.subplots()
 plt.subplots_adjust(bottom=0.30)
 plt.ylabel("kW")
-conn_limit = load.maxload(MAX_DEMAND_SCALE) + ADD_HEADROOM
-axes.axhline(y=conn_limit, linestyle="--", label="conn. limit")
+draw(axes, MAX_DEMAND_SCALE, ADD_HEADROOM)
 
 ax_evse_power = plt.axes([0.35, 0.18, 0.5, 0.05])
 ax_max_demand = plt.axes([0.35, 0.14, 0.5, 0.05])
@@ -129,7 +131,6 @@ date_form = mdates.DateFormatter("%H:%M")
 axes.xaxis.set_major_formatter(date_form)
 fig.autofmt_xdate()
 
-# ruff: ignore[ARG001]
 def update(val: int) -> None:
     """Update the plots as a slider has moved."""
     evsepower = slider_evse_power.val
@@ -137,17 +138,19 @@ def update(val: int) -> None:
     add_headroom = slider_add_headroom.val
     nvehicles = slider_num_vehicles.val
     mean = slider_mean_kwh.val
-    for line in axes.lines:
-        line.remove()
-    axes.axhline(y=maxdemand, linestyle="--")
 
-    for alg in ["fcfs"]: #  ["uncontrolled", "fcfs", "shortest_first", "longest_first", "rr"]:
-        run(alg, nvehicles, mean, evsepower, maxdemand, add_headroom)
+    draw(axes, maxdemand, add_headroom)
+    for alg in ["uncontrolled", "fcfs", "shortest_first", "rr"]:
+        run(alg, nvehicles, mean, evsepower, add_headroom, maxdemand)
+
+    # Recompute data limits, then rescale the view
     axes.relim()
+    axes.autoscale_view()
 
 for slider in sliders:
     slider.on_changed(update)
 
-for alg in ["fcfs"]: # ["uncontrolled", "fcfs", "shortest_first", "longest_first", "rr"]:
+for alg in ["uncontrolled", "fcfs", "shortest_first", "rr"]:
     run(alg)
+
 plt.show()

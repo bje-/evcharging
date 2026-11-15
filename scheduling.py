@@ -12,7 +12,8 @@ from vehicle import Vehicle
 # 12 intervals per hour = 5 minutes
 INTV_PER_HOUR = 12
 
-# ruff: ignore[ARG001]
+DEBUG = False
+
 def uncontrolled(vehicles: list[Vehicle], maxpower: float, time_t: int) -> float:
     """Uncontrolled charging."""
     power = 0
@@ -42,7 +43,7 @@ def fcfs(vehicles: list[Vehicle], maxpower: float, time_t: int) -> float:
 
     if len(eligible) > 0:
         for v in vehicles:
-            if v.energy > 0:
+            if v.energy > 0 and DEBUG:
                 print("V:", v)
     return power
 

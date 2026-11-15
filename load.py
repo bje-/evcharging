@@ -9,8 +9,7 @@
 
 import csv
 from itertools import cycle, islice
-
-from path import Path
+from pathlib import Path
 
 with Path.open("load_profile.csv") as trace:
     reader = csv.DictReader(trace)
