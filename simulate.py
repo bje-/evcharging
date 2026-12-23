@@ -78,7 +78,7 @@ def run(alg: str, nvehicles: int = NUM_VEHICLES, mean: float =
     power_series += [0] * pad_entries
     x_tics = [START_TIME_DT + datetime.timedelta(minutes=5 * i) for i in range(TIMESTEPS)]
     line, = axes.plot(x_tics, power_series, label=alg)
-    axes.legend()
+    axes.legend(loc="upper center", ncols=2)
     return line
 
 
